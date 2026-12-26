@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ya-to.site — Натальная карта</title>
+<style>
+  :root{
+    --purple:#2a1b4d; --blue:#1c2f6e; --red:#e84a3f; --orange:#f59a2e;
+    --yellow:#f7d43a; --green:#4caf50; --sky:#2b8fd9; --sun:#d94f6b;
+    --white:#f5f0e8; --dark:#1a1230;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:'Nunito','Rubik',system-ui,sans-serif;
+    color:var(--white);
+    min-height:100vh;
+    line-height:1.6;
+    overflow-x:hidden;
+    background:
+      radial-gradient(ellipse at 50% 8%, rgba(217,79,107,.28), transparent 45%),
+      radial-gradient(ellipse at 15% 30%, rgba(43,143,217,.22), transparent 50%),
+      linear-gradient(180deg,#241640 0%,var(--blue) 50%,var(--dark) 100%);
+  }
+  .rainbow{height:10px;background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow),var(--green),var(--sky),var(--purple));}
+  header{text-align:center;padding:40px 16px 20px;}
+  h1{font-size:clamp(1.8rem,5vw,3rem);background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .container{max-width:1100px;margin:0 auto;padding:0 16px 60px;}
+  .card{
+    background:rgba(26,18,48,.6);backdrop-filter:blur(8px);
+    border:2px solid rgba(247,212,58,.2);border-radius:24px;
+    padding:24px;margin-bottom:24px;
+  }
+  form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;}
+  input,button{
+    width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.08);color:var(--white);font-size:1rem;
+  }
+  button{
+    grid-column:1/-1;background:linear-gradient(90deg,var(--orange),var(--red));
+    border:none;font-weight:700;cursor:pointer;
+  }
+  .wheel-wrap{
+    display:flex;justify-content:center;align-items:center;
+    background:rgba(255,255,255,.04);border-radius:20px;padding:16px;
+  }
+  .wheel-wrap svg{max-width:520px;width:100%;height:auto;}
+  .aspect-grid{display:grid;gap:4px;margin-top:16px;overflow-x:auto;}
+  .aspect-cell{
+    width:28px;height:28px;display:flex;align-items:center;justify-content:center;
+    border-radius:6px;background:rgba(255,255,255,.08);font-size:.8rem;
+  }
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.9rem;}
+  th,td{padding:8px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left;}
+  th{color:var(--yellow);}
+  .interp{white-space:pre-wrap;line-height:1.7;}
+</style>
+</head>
+<body>
+<div class="rainbow"></div>
+<header>
+  <h1>ya-to.site</h1>
+  <p>Натальная карта: расчёт, колесо, аспекты и интерпретация</p>
+</header>
+
+<div class="container">
+  <div class="card">
+    <form id="birthForm">
+      <input id="name" placeholder="Имя" value="Гость">
+      <input id="city" placeholder="Город (например, Москва)" required>
+      <input id="date" type="date" required>
+      <input id="time" type="time" required>
+      <button type="submit">Рассчитать натальную карту</button>
+    </form>
+  </div>
+
+  <div id="result" style="display:none;">
+    <div class="card">
+      <h2>Натальная карта</h2>
+      <div class="wheel-wrap" id="wheel"></div>
+    </div>
+
+    <div class="card">
+      <h2>Планеты</h2>
+      <div id="planetsTable"></div>
+    </div>
+
+    <div class="card">
+      <h2>Дома</h2>
+      <div id="housesTable"></div>
+    </div>
+
+    <div class="card">
+      <h2>Интерпретация</h2>
+      <div class="interp" id="interpretation"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const form = document.getElementById('birthForm');
+const result = document.getElementById('result');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {
+    name: document.getElementById('name').value || 'Гость',
+    city: document.getElementById('city').value,
+    date: document.getElementById('date').value,
+    time: document.getElementById('time').value
+  };
+
+  result.style.display = 'none';
+  const btn = form.querySelector('button');
+  btn.textContent = 'Считаю...';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch('/api/natal', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Ошибка расчёта');
+
+    document.getElementById('wheel').innerHTML = data.svg;
+    renderPlanets(data.chart);
+    renderHouses(data.chart);
+    document.getElementById('interpretation').textContent = data.interpretation;
+    result.style.display = 'block';
+  } catch (err) {
+    alert('Ошибка: ' + err.message);
+  } finally {
+    btn.textContent = 'Рассчитать натальную карту';
+    btn.disabled = false;
+  }
+});
+
+function renderPlanets(chart) {
+  const planets = (chart.planets || []).filter(p => !['Earth'].includes(p.name));
+  let html = '<table><tr><th>Планета</th><th>Знак</th><th>Дом</th><th>Ретро</th></tr>';
+  for (const p of planets) {
+    html += `<tr>
+      <td>${p.name}</td>
+      <td>${p.sign || ''}</td>
+      <td>${p.house || ''}</td>
+      <td>${p.retrograde ? 'R' : ''}</td>
+    </tr>`;
+  }
+  html += '</table>';
+  document.getElementById('planetsTable').innerHTML = html;
+}
+
+function renderHouses(chart) {
+  const houses = chart.houses || [];
+  let html = '<table><tr><th>Дом</th><th>Знак</th><th>Градус</th></tr>';
+  for (const h of houses) {
+    html += `<tr>
+      <td>${h.name || h.number || ''}</td>
+      <td>${h.sign || ''}</td>
+      <td>${h.position || ''}</td>
+    </tr>`;
+  }
+  html += '</table>';
+  document.getElementById('housesTable').innerHTML = html;
+}
+</script>
+</body>
+</html>
