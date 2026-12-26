@@ -60,9 +60,7 @@ def resolve_location(city: str):
 
 def import_kerykeion():
     try:
-        from kerykeion import AstrologicalSubjectFactory
-        from kerykeion.chart_data_factory import ChartDataFactory
-        from kerykeion.charts.chart_drawer import ChartDrawer
+        from kerykeion import AstrologicalSubjectFactory, ChartDataFactory, ChartDrawer
         return AstrologicalSubjectFactory, ChartDataFactory, ChartDrawer
     except Exception as e:
         raise RuntimeError(f"Ошибка импорта Kerykeion: {e}\n{traceback.format_exc()}")
