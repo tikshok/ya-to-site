@@ -153,12 +153,28 @@ class AdminLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
-_is_pg = config.DATABASE_URL.startswith("postgres")
-engine = create_engine(
-    config.DATABASE_URL,
-    pool_pre_ping=True,
-    connect_args={} if _is_pg else {"check_same_thread": False},
-)
+def _normalize_url(url: str) -> str:
+    """postgres:// -> postgresql://, mysql:// -> mysql+pymysql:// (драйвер pymysql)."""
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    if url.startswith("mysql://"):
+        url = "mysql+pymysql://" + url[len("mysql://"):]
+    if url.startswith("mysql+pymysql://") and "charset=" not in url:
+        url += ("&" if "?" in url else "?") + "charset=utf8mb4"
+    return url
+
+
+DATABASE_URL = _normalize_url(config.DATABASE_URL)
+_is_pg = DATABASE_URL.startswith("postgres")
+_is_mysql = DATABASE_URL.startswith("mysql")
+
+_engine_kwargs = {"pool_pre_ping": True}
+if _is_pg or _is_mysql:
+    _engine_kwargs["pool_recycle"] = 1800
+else:
+    _engine_kwargs["connect_args"] = {"check_same_thread": False}
+
+engine = create_engine(DATABASE_URL, **_engine_kwargs)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
