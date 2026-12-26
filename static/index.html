@@ -166,6 +166,9 @@
     .interp{color:#000;}
     .wheel-wrap svg{box-shadow:none;}
   }
+  select{background:rgba(255,255,255,.06);color:var(--white);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font:inherit;width:100%;}
+  select option{background:#241640;color:var(--white);}
+  .submit-btn{background:linear-gradient(90deg,var(--orange),var(--red));color:#fff;border:none;border-radius:16px;padding:14px 28px;font-weight:800;cursor:pointer;}
 </style>
 </head>
 <body>
@@ -195,7 +198,33 @@
         <div class="field">
           <label for="time">Время</label>
           <input id="time" type="time" required>
+          <label class="checkbox-row" style="margin-top:6px"><input id="timeUnknown" type="checkbox"><span><small>Время рождения неизвестно</small></span></label>
         </div>
+        <div class="field">
+          <label for="theme">Тема карты</label>
+          <select id="theme">
+            <option value="classic">Светлая (classic)</option>
+            <option value="dark">Тёмная (dark)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="style">Стиль колеса</label>
+          <select id="style">
+            <option value="modern">Modern</option>
+            <option value="classic">Classic</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="mode">Разбор</label>
+          <select id="mode">
+            <option value="express">Кратко (экспресс)</option>
+            <option value="full">Полный</option>
+          </select>
+        </div>
+        <label class="checkbox-row">
+          <input id="grid" type="checkbox">
+          <span>Отдельная сетка аспектов <small>(SVG-файл)</small></span>
+        </label>
         <label class="checkbox-row">
           <input id="interpret" type="checkbox" checked>
           <span>ИИ-интерпретация <small>(расходует токены; снимите галочку, чтобы считать только карту)</small></span>
@@ -266,6 +295,21 @@
           <div class="interp-actions">
             <button class="btn-secondary" id="btnCopyInterp" type="button">Копировать текст</button>
           </div>
+        </div>
+      </div>
+
+      <div class="card hidden" id="ctaCard" style="text-align:center">
+        <h2 id="ctaTitle">Полный разбор — в боте</h2>
+        <p class="tagline" id="ctaText" style="margin-bottom:14px"></p>
+        <a id="ctaBtn" class="submit-btn" target="_blank" rel="noopener"
+           style="display:inline-block;text-decoration:none;padding:14px 28px;border-radius:16px;font-weight:800">Открыть бота →</a>
+      </div>
+
+      <div class="card hidden" id="gridCard">
+        <h2>Сетка аспектов</h2>
+        <div class="wheel-wrap" id="gridWheel"></div>
+        <div class="interp-actions">
+          <button class="btn-secondary" id="btnGridSvg" type="button">Скачать сетку (SVG)</button>
         </div>
       </div>
     </section>
@@ -408,13 +452,14 @@ function showError(message){
 }
 
 function renderPlanets(chart){
-  const planets = (chart.planets || []).filter(p => p.name !== 'Earth');
-  let html = '<thead><tr><th>Планета</th><th>Знак</th><th>Дом</th><th>Ретро</th></tr></thead><tbody>';
+  const planets = (chart.planets || []);
+  let html = '<thead><tr><th>Планета</th><th>Знак</th><th>Градус</th><th>Дом</th><th>Ретро</th></tr></thead><tbody>';
   for(const p of planets){
     html += `<tr>
-      <td>${escapeHtml(translatePlanet(p.name))}</td>
+      <td>${escapeHtml(p.name || translatePlanet(p.key))}</td>
       <td>${escapeHtml(translateSign(p.sign))}</td>
-      <td>${escapeHtml(translateHouse(p.house))}</td>
+      <td class="deg">${formatDegree(p.degree)}</td>
+      <td>${p.house ? escapeHtml(p.house + ' дом') : '<span class="dash">—</span>'}</td>
       <td>${p.retrograde ? '<span class="retro">R</span>' : '<span class="dash">—</span>'}</td>
     </tr>`;
   }
@@ -427,14 +472,18 @@ function renderHouses(chart){
   let html = '<thead><tr><th>Дом</th><th>Знак</th><th>Градус</th></tr></thead><tbody>';
   for(const h of houses){
     html += `<tr>
-      <td>${escapeHtml(translateHouse(h.name, h.number))}</td>
+      <td>${escapeHtml(h.number + ' дом')}</td>
       <td>${escapeHtml(translateSign(h.sign))}</td>
-      <td class="deg">${formatDegree(h.position)}</td>
+      <td class="deg">${formatDegree(h.degree)}</td>
     </tr>`;
   }
   html += '</tbody>';
   document.getElementById('housesTable').innerHTML = html;
 }
+
+const POINT_RU = {sun:'Солнце', moon:'Луна', mercury:'Меркурий', venus:'Венера', mars:'Марс',
+  jupiter:'Юпитер', saturn:'Сатурн', uranus:'Уран', neptune:'Нептун', pluto:'Плутон',
+  asc:'Асцендент', mc:'MC', dsc:'Десцендент', ic:'IC'};
 
 function renderAspects(chart){
   const aspects = chart.aspects || [];
@@ -450,9 +499,9 @@ function renderAspects(chart){
     const cls = aspectClass(a.aspect);
     const orb = (a.orbit === null || a.orbit === undefined) ? '—' : Number(a.orbit).toFixed(1) + '°';
     html += `<tr>
-      <td>${escapeHtml(translatePlanet(a.p1))}</td>
+      <td>${escapeHtml(POINT_RU[a.p1] || a.p1)}</td>
       <td><span class="aspect-badge ${cls}">${escapeHtml(aspRu)}</span></td>
-      <td>${escapeHtml(translatePlanet(a.p2))}</td>
+      <td>${escapeHtml(POINT_RU[a.p2] || a.p2)}</td>
       <td class="deg">${escapeHtml(orb)}</td>
     </tr>`;
   }
@@ -513,6 +562,21 @@ document.getElementById('btnPng').addEventListener('click', () => {
   img.src = url;
 });
 
+document.getElementById('btnGridSvg').addEventListener('click', () => {
+  const wrap = document.getElementById('gridWheel');
+  const svgEl = wrap ? wrap.querySelector('svg') : null;
+  if(!svgEl){ alert('Сетка аспектов ещё не готова'); return; }
+  const text = new XMLSerializer().serializeToString(svgEl);
+  downloadBlob(new Blob([text], {type:'image/svg+xml;charset=utf-8'}), 'aspect-grid.svg');
+});
+
+document.getElementById('timeUnknown').addEventListener('change', (e) => {
+  const t = document.getElementById('time');
+  t.disabled = e.target.checked;
+  if(e.target.checked) t.value = '';
+  t.required = !e.target.checked;
+});
+
 document.getElementById('btnPrint').addEventListener('click', () => window.print());
 
 document.getElementById('btnCopyInterp').addEventListener('click', async () => {
@@ -534,7 +598,11 @@ document.getElementById('btnShare').addEventListener('click', async () => {
     city: document.getElementById('city').value || '',
     date: document.getElementById('date').value || '',
     time: document.getElementById('time').value || '',
-    interpret: document.getElementById('interpret').checked ? '1' : '0'
+    interpret: document.getElementById('interpret').checked ? '1' : '0',
+    theme: document.getElementById('theme').value,
+    style: document.getElementById('style').value,
+    mode: document.getElementById('mode').value,
+    grid: document.getElementById('grid').checked ? '1' : '0'
   });
   const url = location.origin + location.pathname + '?' + params.toString();
   try{
@@ -550,16 +618,21 @@ document.getElementById('btnShare').addEventListener('click', async () => {
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
+  const timeUnknown = document.getElementById('timeUnknown').checked;
   const payload = {
     name: document.getElementById('name').value || 'Гость',
     city: document.getElementById('city').value.trim(),
     date: document.getElementById('date').value,
-    time: document.getElementById('time').value,
-    interpret: document.getElementById('interpret').checked
+    time: timeUnknown ? '' : document.getElementById('time').value,
+    interpret: document.getElementById('interpret').checked,
+    theme: document.getElementById('theme').value,
+    style: document.getElementById('style').value,
+    mode: document.getElementById('mode').value,
+    grid: document.getElementById('grid').checked
   };
 
-  if(!payload.city || !payload.date || !payload.time){
-    alert('Заполните город, дату и время рождения');
+  if(!payload.city || !payload.date || (!payload.time && !timeUnknown)){
+    alert('Заполните город, дату и время рождения (или отметьте «время неизвестно»)');
     return;
   }
 
@@ -590,10 +663,30 @@ form.addEventListener('submit', async (e) => {
     renderAspects(data.chart);
     document.getElementById('interpretation').textContent = data.interpretation || '';
 
+    // CTA в бота
+    const cta = data.cta || {};
+    if(cta.url){
+      document.getElementById('ctaCard').classList.remove('hidden');
+      document.getElementById('ctaBtn').href = cta.url;
+      document.getElementById('ctaText').textContent = cta.text || '';
+      document.getElementById('ctaBtn').textContent = 'Открыть @' + (cta.bot || 'бота') + ' →';
+    } else {
+      document.getElementById('ctaCard').classList.add('hidden');
+    }
+
+    // отдельная сетка аспектов
+    const gridCard = document.getElementById('gridCard');
+    if(data.grid_svg){
+      gridCard.classList.remove('hidden');
+      document.getElementById('gridWheel').innerHTML = data.grid_svg;
+    } else {
+      gridCard.classList.add('hidden');
+    }
+
     const loc = data.location || {};
     document.getElementById('resultTitle').textContent = `Натальная карта · ${payload.name}`;
     document.getElementById('resultSub').textContent =
-      `${payload.city} · ${payload.date} ${payload.time}` +
+      `${payload.city} · ${payload.date} ${payload.time || '(время неизвестно)'}` +
       (loc.tz ? ` · ${loc.tz}` : '') +
       (loc.lat !== undefined ? ` · ${loc.lat}, ${loc.lng}` : '');
 
@@ -616,6 +709,11 @@ form.addEventListener('submit', async (e) => {
   if(params.has('date')) document.getElementById('date').value = params.get('date');
   if(params.has('time')) document.getElementById('time').value = params.get('time');
   if(params.has('interpret')) document.getElementById('interpret').checked = params.get('interpret') !== '0';
+  if(params.has('theme')) document.getElementById('theme').value = params.get('theme');
+  if(params.has('style')) document.getElementById('style').value = params.get('style');
+  if(params.has('mode')) document.getElementById('mode').value = params.get('mode');
+  if(params.has('grid')) document.getElementById('grid').checked = params.get('grid') === '1';
+  if(params.get('time') === ''){ document.getElementById('timeUnknown').checked = true; document.getElementById('time').disabled = true; }
   setTimeout(() => form.dispatchEvent(new Event('submit', {cancelable:true})), 150);
 })();
 </script>
