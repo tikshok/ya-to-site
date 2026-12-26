@@ -1,7 +1,9 @@
 import os
+import re
 import tempfile
 import traceback
 from pathlib import Path
+from hashlib import md5
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
@@ -15,6 +17,9 @@ STATIC_DIR = BASE_DIR / "static"
 
 if STATIC_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+# Простой кэш интерпретаций в памяти процесса (экономит токены LLM)
+_INTERP_CACHE: dict[str, str] = {}
 
 
 class BirthRequest(BaseModel):
@@ -66,14 +71,78 @@ def import_kerykeion():
         raise RuntimeError(f"Ошибка импорта Kerykeion: {e}\n{traceback.format_exc()}")
 
 
+def make_subject(AstrologicalSubjectFactory, **kwargs):
+    """Создаёт subject с русским языком карты; если версия Kerykeion не принимает chart_language — откатывается."""
+    try:
+        return AstrologicalSubjectFactory.from_birth_data(chart_language="RU", **kwargs)
+    except TypeError:
+        return AstrologicalSubjectFactory.from_birth_data(**kwargs)
+
+
+def translate_svg(svg: str) -> str:
+    """Допереводит оставшиеся английские подписи внутри SVG и делает его адаптивным по ширине."""
+    replacements = {
+        "Birth Chart": "Натальная карта",
+        "Natal Chart": "Натальная карта",
+        "Location": "Место",
+        "Elements": "Стихии",
+        "Qualities": "Качества",
+        "Fire": "Огонь",
+        "Earth": "Земля",
+        "Air": "Воздух",
+        "Water": "Вода",
+        "Cardinal": "Кардинальные",
+        "Fixed": "Фиксированные",
+        "Mutable": "Мутабельные",
+        "Planets": "Планеты",
+        "Houses": "Дома",
+        "Aspects": "Аспекты",
+        "Sun": "Солнце",
+        "Moon": "Луна",
+        "Mercury": "Меркурий",
+        "Venus": "Венера",
+        "Mars": "Марс",
+        "Jupiter": "Юпитер",
+        "Saturn": "Сатурн",
+        "Uranus": "Уран",
+        "Neptune": "Нептун",
+        "Pluto": "Плутон",
+        "Chiron": "Хирон",
+        "Aries": "Овен",
+        "Taurus": "Телец",
+        "Gemini": "Близнецы",
+        "Cancer": "Рак",
+        "Leo": "Лев",
+        "Virgo": "Дева",
+        "Libra": "Весы",
+        "Scorpio": "Скорпион",
+        "Sagittarius": "Стрелец",
+        "Capricorn": "Козерог",
+        "Aquarius": "Водолей",
+        "Pisces": "Рыбы",
+    }
+    for en, ru in replacements.items():
+        svg = svg.replace(en, ru)
+
+    # Убираем фиксированные width/height у корневого <svg>, чтобы CSS мог растянуть карту
+    svg = re.sub(r'(<svg[^>]*?)\s+width="[^"]*"', r'\1', svg, count=1)
+    svg = re.sub(r'(<svg[^>]*?)\s+height="[^"]*"', r'\1', svg, count=1)
+    return svg
+
+
 def build_chart_svg(ChartDrawer, chart_data) -> str:
-    drawer = ChartDrawer(chart_data=chart_data)
+    try:
+        drawer = ChartDrawer(chart_data=chart_data, theme="classic")
+    except TypeError:
+        drawer = ChartDrawer(chart_data=chart_data)
+
     with tempfile.TemporaryDirectory() as tmpdir:
         drawer.save_svg(output_path=tmpdir, filename="natal")
         svgs = list(Path(tmpdir).glob("*.svg"))
         if not svgs:
             raise RuntimeError("Kerykeion не создал SVG")
-        return svgs[0].read_text(encoding="utf-8")
+        svg_text = svgs[0].read_text(encoding="utf-8")
+        return translate_svg(svg_text)
 
 
 def normalize_chart(subject, chart_data) -> dict:
@@ -94,7 +163,6 @@ def normalize_chart(subject, chart_data) -> dict:
                 "position": round(float(p.get("position", 0)), 2),
                 "house": p.get("house", ""),
                 "retrograde": p.get("retrograde", False),
-                "emoji": p.get("emoji", ""),
             })
 
     house_keys = (
@@ -134,6 +202,11 @@ def interpret_with_llm(chart_json: dict) -> str:
     if not api_key or not base_url:
         return "Интерпретация недоступна: не настроены AI_API_KEY / AI_BASE_URL."
 
+    # Ключ кэша по содержимому карты — одинаковые данные не тратят токены повторно
+    cache_key = md5(str(sorted(chart_json.items())).encode("utf-8")).hexdigest()
+    if cache_key in _INTERP_CACHE:
+        return _INTERP_CACHE[cache_key]
+
     from openai import OpenAI
     client = OpenAI(api_key=api_key, base_url=base_url)
 
@@ -141,7 +214,9 @@ def interpret_with_llm(chart_json: dict) -> str:
         "Ты профессиональный астролог и психолог. Пиши на русском языке, "
         "структурированно, без воды и мистического пафоса. "
         "ВАЖНО: не вычисляй положение планет и дома самостоятельно. "
-        "Используй ТОЛЬКО переданные ниже рассчитанные данные."
+        "Используй ТОЛЬКО переданные ниже рассчитанные данные. "
+        "Разбери: сильные стороны, предназначение, эмоциональные циклы, "
+        "ключевые аспекты и практические рекомендации. Объём — до 600 слов."
     )
     user_prompt = f"Рассчитанные данные натальной карты (JSON):\n{chart_json}"
 
@@ -152,8 +227,11 @@ def interpret_with_llm(chart_json: dict) -> str:
             {"role": "user", "content": user_prompt},
         ],
         temperature=0.7,
+        max_tokens=1000,
     )
-    return response.choices[0].message.content
+    text = response.choices[0].message.content
+    _INTERP_CACHE[cache_key] = text
+    return text
 
 
 @app.post("/api/natal")
@@ -168,7 +246,8 @@ def natal(data: BirthRequest):
         lat, lng, tz_str = resolve_location(data.city)
         AstrologicalSubjectFactory, ChartDataFactory, ChartDrawer = import_kerykeion()
 
-        subject = AstrologicalSubjectFactory.from_birth_data(
+        subject = make_subject(
+            AstrologicalSubjectFactory,
             name=data.name,
             year=year, month=month, day=day,
             hour=hour, minute=minute,
@@ -182,7 +261,7 @@ def natal(data: BirthRequest):
         try:
             interpretation = interpret_with_llm(chart)
         except Exception as e:
-            interpretation = f"Карта рассчитана, но LLM вернула ошибку: {e}\n{traceback.format_exc()}"
+            interpretation = f"Карта рассчитана, но LLM вернула ошибку: {e}"
 
         return {
             "svg": svg,
