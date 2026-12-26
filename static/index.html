@@ -3,226 +3,621 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ya-to.site — Натальная карта</title>
+<title>Я-ТО — Натальная карта</title>
 <style>
   :root{
     --purple:#2a1b4d; --blue:#1c2f6e; --red:#e84a3f; --orange:#f59a2e;
     --yellow:#f7d43a; --green:#4caf50; --sky:#2b8fd9; --sun:#d94f6b;
-    --white:#f5f0e8; --dark:#1a1230;
+    --white:#f5f0e8; --dark:#1a1230; --muted:#b9b0d6;
+    --card:rgba(20,14,40,.72); --border:rgba(247,212,58,.18); --radius:22px;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
   body{
-    font-family:'Nunito','Rubik',system-ui,sans-serif;
-    color:var(--white);
-    min-height:100vh;
-    line-height:1.6;
-    overflow-x:hidden;
+    font-family:'Nunito','Rubik',system-ui,-apple-system,sans-serif;
+    color:var(--white); min-height:100vh; line-height:1.6; overflow-x:hidden;
     background:
-      radial-gradient(ellipse at 50% 8%, rgba(217,79,107,.28), transparent 45%),
-      radial-gradient(ellipse at 15% 30%, rgba(43,143,217,.22), transparent 50%),
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(217,79,107,.30), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 10% 25%, rgba(43,143,217,.22), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 90% 30%, rgba(76,175,80,.12), transparent 60%),
+      radial-gradient(ellipse at 50% 100%, rgba(26,18,48,.95), transparent 70%),
       linear-gradient(180deg,#241640 0%,var(--blue) 50%,var(--dark) 100%);
+    background-attachment:fixed;
   }
-  .rainbow{height:10px;background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow),var(--green),var(--sky),var(--purple));}
-  header{text-align:center;padding:40px 16px 20px;}
-  h1{font-size:clamp(1.8rem,5vw,3rem);background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));-webkit-background-clip:text;background-clip:text;color:transparent;}
-  .container{max-width:1240px;margin:0 auto;padding:0 16px 60px;}
+  body::before{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.65;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, #fff, transparent),
+      radial-gradient(1px 1px at 70% 15%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 40% 70%, #fff, transparent),
+      radial-gradient(1px 1px at 85% 60%, #f7d43a, transparent),
+      radial-gradient(1px 1px at 10% 85%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 60% 45%, #fff, transparent),
+      radial-gradient(1px 1px at 30% 10%, #fff, transparent),
+      radial-gradient(1px 1px at 90% 90%, #fff, transparent);
+    background-size:420px 420px,320px 320px,520px 520px,360px 360px,460px 460px,300px 300px,540px 540px,400px 400px;
+    animation:twinkle 7s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle{0%{opacity:.4;}100%{opacity:.8;}}
+  .rainbow{height:8px;background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow),var(--green),var(--sky),var(--purple));position:relative;z-index:2;}
+  .app{position:relative;z-index:1;padding-bottom:40px;}
+  .hero{text-align:center;padding:48px 16px 28px;}
+  .brand{
+    font-size:clamp(2.6rem,7vw,4.6rem);font-weight:900;letter-spacing:.08em;line-height:1;
+    background:linear-gradient(90deg,var(--yellow) 0%,var(--orange) 45%,var(--red) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 26px rgba(245,154,46,.28));
+  }
+  .tagline{margin-top:12px;color:var(--muted);font-size:clamp(.95rem,2vw,1.1rem);}
+  .container{max-width:1240px;margin:0 auto;padding:0 20px 50px;}
   .card{
-    background:rgba(26,18,48,.6);backdrop-filter:blur(8px);
-    border:2px solid rgba(247,212,58,.2);border-radius:24px;
+    background:var(--card);backdrop-filter:blur(10px);
+    border:1px solid var(--border);border-radius:var(--radius);
     padding:24px;margin-bottom:24px;
+    box-shadow:0 10px 30px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.04);
   }
-  h2{font-size:1.5rem;color:var(--yellow);margin-bottom:16px;}
-  form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;}
-  input,button{
-    width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.2);
-    background:rgba(255,255,255,.08);color:var(--white);font-size:1rem;
+  h2{font-size:1.35rem;color:var(--yellow);margin-bottom:16px;letter-spacing:.02em;display:flex;align-items:center;gap:10px;}
+  h2::before{content:"";width:6px;height:22px;border-radius:3px;background:linear-gradient(180deg,var(--yellow),var(--orange));}
+  .birth-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;align-items:end;}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0;}
+  .field label{font-size:.82rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;}
+  .field input{
+    width:100%;padding:13px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.16);
+    background:rgba(255,255,255,.06);color:var(--white);font-size:1rem;outline:none;
+    transition:border-color .2s, background .2s, box-shadow .2s;
   }
-  input[type="date"], input[type="time"] { color-scheme: dark; }
-  button{
-    grid-column:1/-1;background:linear-gradient(90deg,var(--orange),var(--red));
-    border:none;font-weight:700;cursor:pointer;font-size:1.05rem;
+  .field input:focus{border-color:rgba(247,212,58,.6);background:rgba(255,255,255,.09);box-shadow:0 0 0 3px rgba(247,212,58,.12);}
+  input[type="date"], input[type="time"]{color-scheme:dark;}
+  .checkbox-row{
+    grid-column:1/-1;display:flex;align-items:center;gap:10px;cursor:pointer;
+    padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.08);user-select:none;
   }
-  button:disabled{opacity:.6;cursor:wait;}
-
-  /* Широкая карта */
+  .checkbox-row input{width:18px;height:18px;accent-color:var(--orange);cursor:pointer;}
+  .checkbox-row small{color:var(--muted);}
+  .submit-btn{
+    grid-column:1/-1;padding:16px 22px;border:none;border-radius:16px;cursor:pointer;
+    font-size:1.08rem;font-weight:800;letter-spacing:.02em;color:#fff;
+    background:linear-gradient(90deg,var(--orange),var(--red));
+    box-shadow:0 8px 0 #a8322a, 0 14px 30px rgba(232,74,63,.35);
+    transition:transform .15s, box-shadow .15s, opacity .2s;
+  }
+  .submit-btn:hover:not(:disabled){transform:translateY(-2px);}
+  .submit-btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 4px 0 #a8322a;}
+  .submit-btn:disabled{opacity:.65;cursor:wait;}
+  .hidden{display:none !important;}
+  .loader-card{display:flex;align-items:center;gap:28px;}
+  .loader-orbit{position:relative;width:86px;height:86px;flex:0 0 86px;animation:spin 4s linear infinite;}
+  .loader-orbit::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(247,212,58,.22);}
+  .loader-orbit::after{content:"";position:absolute;inset:12px;border-radius:50%;border:2px dashed rgba(43,143,217,.45);}
+  .loader-planet{
+    position:absolute;top:-5px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#fff3b0,#f59a2e 60%,#8a4b00);
+    box-shadow:0 0 18px 4px rgba(245,154,46,.7);
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loader-info{flex:1;min-width:0;}
+  .loader-title{font-size:1.25rem;font-weight:800;color:var(--yellow);margin-bottom:4px;}
+  .loader-stage{color:var(--white);font-size:.98rem;margin-bottom:12px;min-height:1.5em;}
+  .progress{height:8px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;margin-bottom:10px;}
+  .progress-bar{height:100%;width:2%;border-radius:999px;background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));transition:width .25s ease;box-shadow:0 0 12px rgba(245,154,46,.5);}
+  .loader-meta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:.86rem;font-variant-numeric:tabular-nums;}
+  .result-head{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;}
+  .result-title{font-size:1.3rem;font-weight:800;color:var(--white);}
+  .result-sub{color:var(--muted);font-size:.92rem;margin-top:2px;}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;}
+  .btn-secondary{
+    padding:9px 14px;border-radius:12px;border:1px solid rgba(247,212,58,.35);
+    background:rgba(247,212,58,.08);color:var(--yellow);font-size:.88rem;font-weight:700;cursor:pointer;
+    transition:background .2s, transform .15s;
+  }
+  .btn-secondary:hover{background:rgba(247,212,58,.16);transform:translateY(-1px);}
+  .chart-card{padding-bottom:18px;}
   .wheel-wrap{
     display:flex;justify-content:center;align-items:center;
-    background:rgba(255,255,255,.04);border-radius:20px;padding:16px;
-    overflow-x:auto;
+    background:rgba(255,255,255,.04);border-radius:18px;padding:14px;overflow-x:auto;
   }
   .wheel-wrap svg{
-    width:100% !important;
-    max-width:1120px !important;
-    height:auto !important;
-    display:block;
-    margin:0 auto;
-    background:#fff;
-    border-radius:16px;
-    padding:10px;
-    box-shadow:0 10px 30px rgba(0,0,0,.35);
+    width:100% !important;max-width:1140px !important;height:auto !important;
+    display:block;margin:0 auto;background:#fff;border-radius:14px;padding:10px;
+    box-shadow:0 12px 34px rgba(0,0,0,.4);
   }
-
-  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.96rem;}
-  th,td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left;}
-  th{color:var(--yellow);font-weight:700;}
-  tr:hover td{background:rgba(255,255,255,.04);}
-  .interp{white-space:pre-wrap;line-height:1.75;}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;}
+  .table-wrap{overflow-x:auto;border-radius:14px;border:1px solid rgba(255,255,255,.08);}
+  table{width:100%;border-collapse:collapse;font-size:.93rem;min-width:420px;}
+  thead th{
+    background:rgba(26,18,48,.96);color:var(--yellow);font-weight:800;text-align:left;
+    padding:11px 12px;border-bottom:1px solid rgba(247,212,58,.25);white-space:nowrap;
+    font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;
+  }
+  tbody td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover td{background:rgba(255,255,255,.04);}
+  .deg{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--white);}
+  .retro{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:800;background:rgba(232,74,63,.2);color:#ffb3ac;border:1px solid rgba(232,74,63,.4);}
+  .dash{color:var(--muted);}
+  .aspect-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.8rem;font-weight:700;white-space:nowrap;}
+  .aspect-conjunction{background:rgba(43,143,217,.22);color:#a8d8ff;border:1px solid rgba(43,143,217,.45);}
+  .aspect-opposition{background:rgba(232,74,63,.22);color:#ffb3ac;border:1px solid rgba(232,74,63,.45);}
+  .aspect-trine{background:rgba(76,175,80,.22);color:#b6f0b8;border:1px solid rgba(76,175,80,.45);}
+  .aspect-square{background:rgba(245,154,46,.22);color:#ffd49a;border:1px solid rgba(245,154,46,.45);}
+  .aspect-sextile{background:rgba(247,212,58,.18);color:#fff0a8;border:1px solid rgba(247,212,58,.4);}
+  .aspect-other{background:rgba(255,255,255,.1);color:var(--muted);border:1px solid rgba(255,255,255,.18);}
+  .interp-box{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:20px;}
+  .interp{white-space:pre-wrap;line-height:1.75;font-size:1rem;}
+  .interp-actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;}
+  .error-box{
+    background:rgba(232,74,63,.14);border:1px solid rgba(232,74,63,.4);border-radius:16px;
+    padding:16px 18px;color:#ffd2cd;white-space:pre-wrap;font-size:.94rem;
+  }
+  .footer{text-align:center;color:var(--muted);font-size:.82rem;padding:20px 16px 40px;}
+  @media(max-width:900px){.grid-2{grid-template-columns:1fr;}}
+  @media(max-width:640px){
+    .hero{padding:32px 14px 20px;}
+    .card{padding:18px 14px;}
+    .loader-card{flex-direction:column;align-items:flex-start;gap:16px;}
+    .result-head{flex-direction:column;align-items:flex-start;}
+  }
+  @media print{
+    body{background:#fff;color:#000;}
+    body::before,.rainbow,.hero,.form-card,.actions,.loader-card,.interp-actions,.footer{display:none !important;}
+    .card{background:#fff;border:none;box-shadow:none;padding:0;margin:0 0 12px;}
+    h2{color:#000;}
+    .interp{color:#000;}
+    .wheel-wrap svg{box-shadow:none;}
+  }
 </style>
 </head>
 <body>
 <div class="rainbow"></div>
-<header>
-  <h1>ya-to.site</h1>
-  <p>Натальная карта: расчёт, колесо, аспекты и интерпретация</p>
-</header>
+<div class="app">
+  <header class="hero">
+    <div class="brand">Я-ТО</div>
+    <p class="tagline">Натальная карта: расчёт, колесо, аспекты и персональная интерпретация</p>
+  </header>
 
-<div class="container">
-  <div class="card">
-    <form id="birthForm">
-      <input id="name" placeholder="Имя" value="Гость">
-      <input id="city" placeholder="Город (например, Москва)" required>
-      <input id="date" type="date" required>
-      <input id="time" type="time" required>
-      <button type="submit">Рассчитать натальную карту</button>
-    </form>
-  </div>
+  <main class="container">
+    <section class="card form-card">
+      <h2>Данные рождения</h2>
+      <form id="birthForm" class="birth-form">
+        <div class="field">
+          <label for="name">Имя</label>
+          <input id="name" placeholder="Гость" value="Гость" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="city">Город рождения</label>
+          <input id="city" placeholder="Новосибирск" required autocomplete="address-level2">
+        </div>
+        <div class="field">
+          <label for="date">Дата</label>
+          <input id="date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="time">Время</label>
+          <input id="time" type="time" required>
+        </div>
+        <label class="checkbox-row">
+          <input id="interpret" type="checkbox" checked>
+          <span>ИИ-интерпретация <small>(расходует токены; снимите галочку, чтобы считать только карту)</small></span>
+        </label>
+        <button type="submit" class="submit-btn" id="submitBtn">Рассчитать натальную карту</button>
+      </form>
+    </section>
 
-  <div id="result" style="display:none;">
-    <div class="card">
-      <h2>Натальная карта</h2>
-      <div class="wheel-wrap" id="wheel"></div>
-    </div>
+    <section id="loaderCard" class="card loader-card hidden" aria-live="polite">
+      <div class="loader-orbit"><span class="loader-planet"></span></div>
+      <div class="loader-info">
+        <div class="loader-title">Считаю карту...</div>
+        <div class="loader-stage" id="loaderStage">Определяю координаты города</div>
+        <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+        <div class="loader-meta">
+          <span id="loaderTimer">Прошло: 00:00</span>
+          <span>Обычно занимает 10–40 секунд</span>
+        </div>
+      </div>
+    </section>
 
-    <div class="card">
-      <h2>Планеты</h2>
-      <div id="planetsTable"></div>
-    </div>
+    <section id="errorCard" class="card hidden">
+      <h2>Ошибка расчёта</h2>
+      <div class="error-box" id="errorText"></div>
+    </section>
 
-    <div class="card">
-      <h2>Дома</h2>
-      <div id="housesTable"></div>
-    </div>
+    <section id="result" class="hidden">
+      <div class="card">
+        <div class="result-head">
+          <div>
+            <div class="result-title" id="resultTitle">Натальная карта</div>
+            <div class="result-sub" id="resultSub"></div>
+          </div>
+          <div class="actions">
+            <button class="btn-secondary" id="btnShare" type="button">Ссылка</button>
+            <button class="btn-secondary" id="btnSvg" type="button">SVG</button>
+            <button class="btn-secondary" id="btnPng" type="button">PNG</button>
+            <button class="btn-secondary" id="btnPrint" type="button">PDF / Печать</button>
+          </div>
+        </div>
+      </div>
 
-    <div class="card">
-      <h2>Интерпретация</h2>
-      <div class="interp" id="interpretation"></div>
-    </div>
-  </div>
+      <div class="card chart-card">
+        <h2>Колесо карты</h2>
+        <div class="wheel-wrap" id="wheel"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Планеты</h2>
+          <div class="table-wrap"><table id="planetsTable"></table></div>
+        </div>
+        <div class="card">
+          <h2>Дома</h2>
+          <div class="table-wrap"><table id="housesTable"></table></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Аспекты</h2>
+        <div class="table-wrap"><table id="aspectsTable"></table></div>
+      </div>
+
+      <div class="card">
+        <h2>Интерпретация</h2>
+        <div class="interp-box">
+          <div class="interp" id="interpretation"></div>
+          <div class="interp-actions">
+            <button class="btn-secondary" id="btnCopyInterp" type="button">Копировать текст</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">Я-ТО · Натальная карта · Не заменяет психотерапию</footer>
 </div>
 
 <script>
 const PLANETS_RU = {
-  Sun: 'Солнце ☉', Moon: 'Луна ☽', Mercury: 'Меркурий ☿', Venus: 'Венера ♀',
-  Mars: 'Марс ♂', Jupiter: 'Юпитер ♃', Saturn: 'Сатурн ♄', Uranus: 'Уран ♅',
-  Neptune: 'Нептун ♆', Pluto: 'Плутон ♇', Chiron: 'Хирон ⚷',
-  Mean_Node: 'Лунный узел ☊', True_Node: 'Лунный узел ☊', Lilith: 'Лилит ⚸',
-  Earth: 'Земля'
+  Sun:'Солнце ☉', Moon:'Луна ☽', Mercury:'Меркурий ☿', Venus:'Венера ♀',
+  Mars:'Марс ♂', Jupiter:'Юпитер ♃', Saturn:'Сатурн ♄', Uranus:'Уран ♅',
+  Neptune:'Нептун ♆', Pluto:'Плутон ♇', Chiron:'Хирон ⚷',
+  Mean_Node:'Лунный узел ☊', True_Node:'Лунный узел ☊', Lilith:'Лилит ⚸',
+  Earth:'Земля'
 };
-
 const SIGNS_RU = {
-  Ari: 'Овен ♈', Aries: 'Овен ♈', Tau: 'Телец ♉', Taurus: 'Телец ♉',
-  Gem: 'Близнецы ♊', Gemini: 'Близнецы ♊', Can: 'Рак ♋', Cancer: 'Рак ♋',
-  Leo: 'Лев ♌', Vir: 'Дева ♍', Virgo: 'Дева ♍', Lib: 'Весы ♎', Libra: 'Весы ♎',
-  Sco: 'Скорпион ♏', Scorpio: 'Скорпион ♏', Sag: 'Стрелец ♐', Sagittarius: 'Стрелец ♐',
-  Cap: 'Козерог ♑', Capricorn: 'Козерог ♑', Aqu: 'Водолей ♒', Aquarius: 'Водолей ♒',
-  Pis: 'Рыбы ♓', Pisces: 'Рыбы ♓'
+  Ari:'Овен ♈', Aries:'Овен ♈', Tau:'Телец ♉', Taurus:'Телец ♉',
+  Gem:'Близнецы ♊', Gemini:'Близнецы ♊', Can:'Рак ♋', Cancer:'Рак ♋',
+  Leo:'Лев ♌', Vir:'Дева ♍', Virgo:'Дева ♍', Lib:'Весы ♎', Libra:'Весы ♎',
+  Sco:'Скорпион ♏', Scorpio:'Скорпион ♏', Sag:'Стрелец ♐', Sagittarius:'Стрелец ♐',
+  Cap:'Козерог ♑', Capricorn:'Козерог ♑', Aqu:'Водолей ♒', Aquarius:'Водолей ♒',
+  Pis:'Рыбы ♓', Pisces:'Рыбы ♓'
 };
-
 const HOUSES_RU = {
-  First_House: '1 дом', Second_House: '2 дом', Third_House: '3 дом',
-  Fourth_House: '4 дом', Fifth_House: '5 дом', Sixth_House: '6 дом',
-  Seventh_House: '7 дом', Eighth_House: '8 дом', Ninth_House: '9 дом',
-  Tenth_House: '10 дом', Eleventh_House: '11 дом', Twelfth_House: '12 дом'
+  First_House:'1 дом', Second_House:'2 дом', Third_House:'3 дом',
+  Fourth_House:'4 дом', Fifth_House:'5 дом', Sixth_House:'6 дом',
+  Seventh_House:'7 дом', Eighth_House:'8 дом', Ninth_House:'9 дом',
+  Tenth_House:'10 дом', Eleventh_House:'11 дом', Twelfth_House:'12 дом'
+};
+const ASPECTS_RU = {
+  Conjunction:'Соединение', conjunction:'Соединение',
+  Opposition:'Оппозиция', opposition:'Оппозиция',
+  Trine:'Тригон', trine:'Тригон',
+  Square:'Квадрат', square:'Квадрат',
+  Sextile:'Секстиль', sextile:'Секстиль',
+  Quincunx:'Квинконс', quincunx:'Квинконс',
+  'Semi-sextile':'Полусекстиль', 'Semi-sextile':'Полусекстиль',
+  'Semi-square':'Полуквадрат',
+  Sesquiquadrate:'Полутораквадрат', 'Sesqui-quadrate':'Полутораквадрат'
 };
 
-function translatePlanet(name) {
-  if (!name) return '';
-  const clean = String(name).replace(/\s+/g, '_');
+function translatePlanet(name){
+  if(!name) return '';
+  const clean = String(name).replace(/\s+/g,'_');
   return PLANETS_RU[clean] || name;
 }
-function translateSign(sign) {
-  return sign ? (SIGNS_RU[sign] || sign) : '';
+function translateSign(sign){ return sign ? (SIGNS_RU[sign] || sign) : ''; }
+function translateHouse(house, number){
+  if(number) return number + ' дом';
+  return house ? (HOUSES_RU[house] || String(house).replace(/_/g,' ')) : '';
 }
-function translateHouse(house, number) {
-  if (number) return number + ' дом';
-  return house ? (HOUSES_RU[house] || String(house).replace('_', ' ')) : '';
+function translateAspect(aspect){
+  if(!aspect) return '—';
+  return ASPECTS_RU[aspect] || ASPECTS_RU[String(aspect).toLowerCase()] || aspect;
 }
-function formatDegree(pos) {
-  if (pos === undefined || pos === null || isNaN(Number(pos))) return '';
+function aspectClass(aspect){
+  const a = String(aspect || '').toLowerCase();
+  if(a.includes('conjunction')) return 'aspect-conjunction';
+  if(a.includes('opposition')) return 'aspect-opposition';
+  if(a.includes('trine')) return 'aspect-trine';
+  if(a.includes('square')) return 'aspect-square';
+  if(a.includes('sextile')) return 'aspect-sextile';
+  return 'aspect-other';
+}
+function formatDegree(pos){
+  if(pos === undefined || pos === null || isNaN(Number(pos))) return '—';
   let p = ((Number(pos) % 360) + 360) % 360;
   let deg = Math.floor(p);
   let min = Math.round((p - deg) * 60);
-  if (min === 60) { deg += 1; min = 0; }
-  return `${deg}° ${String(min).padStart(2, '0')}'`;
+  if(min === 60){ deg += 1; min = 0; }
+  return `${deg}° ${String(min).padStart(2,'0')}'`;
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function formatTime(sec){
+  const m = String(Math.floor(sec/60)).padStart(2,'0');
+  const s = String(sec%60).padStart(2,'0');
+  return `${m}:${s}`;
 }
 
 const form = document.getElementById('birthForm');
+const submitBtn = document.getElementById('submitBtn');
+const loaderCard = document.getElementById('loaderCard');
+const loaderStage = document.getElementById('loaderStage');
+const loaderTimer = document.getElementById('loaderTimer');
+const progressBar = document.getElementById('progressBar');
+const errorCard = document.getElementById('errorCard');
+const errorText = document.getElementById('errorText');
 const result = document.getElementById('result');
+
+let timerInterval = null;
+let stageInterval = null;
+let startedAt = 0;
+
+const STAGES = [
+  {at:0,   text:'Определяю координаты и часовой пояс', pct:15},
+  {at:5,   text:'Считаю положение планет и домов', pct:40},
+  {at:12,  text:'Рисую колесо и аспекты', pct:65},
+  {at:20,  text:'Генерирую интерпретацию', pct:85},
+  {at:35,  text:'Почти готово...', pct:95}
+];
+
+function startLoader(){
+  errorCard.classList.add('hidden');
+  result.classList.add('hidden');
+  loaderCard.classList.remove('hidden');
+  loaderStage.textContent = STAGES[0].text;
+  progressBar.style.width = '5%';
+  startedAt = Date.now();
+  loaderTimer.textContent = 'Прошло: 00:00';
+
+  clearInterval(timerInterval);
+  clearInterval(stageInterval);
+  timerInterval = setInterval(() => {
+    const sec = Math.floor((Date.now() - startedAt)/1000);
+    loaderTimer.textContent = `Прошло: ${formatTime(sec)}`;
+  }, 250);
+  stageInterval = setInterval(() => {
+    const sec = Math.floor((Date.now() - startedAt)/1000);
+    let current = STAGES[0];
+    for(const st of STAGES){ if(sec >= st.at) current = st; }
+    loaderStage.textContent = current.text;
+    progressBar.style.width = current.pct + '%';
+  }, 500);
+}
+function stopLoader(){
+  clearInterval(timerInterval);
+  clearInterval(stageInterval);
+  loaderCard.classList.add('hidden');
+}
+
+function showError(message){
+  stopLoader();
+  result.classList.add('hidden');
+  errorText.textContent = message;
+  errorCard.classList.remove('hidden');
+  errorCard.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function renderPlanets(chart){
+  const planets = (chart.planets || []).filter(p => p.name !== 'Earth');
+  let html = '<thead><tr><th>Планета</th><th>Знак</th><th>Дом</th><th>Ретро</th></tr></thead><tbody>';
+  for(const p of planets){
+    html += `<tr>
+      <td>${escapeHtml(translatePlanet(p.name))}</td>
+      <td>${escapeHtml(translateSign(p.sign))}</td>
+      <td>${escapeHtml(translateHouse(p.house))}</td>
+      <td>${p.retrograde ? '<span class="retro">R</span>' : '<span class="dash">—</span>'}</td>
+    </tr>`;
+  }
+  html += '</tbody>';
+  document.getElementById('planetsTable').innerHTML = html;
+}
+
+function renderHouses(chart){
+  const houses = chart.houses || [];
+  let html = '<thead><tr><th>Дом</th><th>Знак</th><th>Градус</th></tr></thead><tbody>';
+  for(const h of houses){
+    html += `<tr>
+      <td>${escapeHtml(translateHouse(h.name, h.number))}</td>
+      <td>${escapeHtml(translateSign(h.sign))}</td>
+      <td class="deg">${formatDegree(h.position)}</td>
+    </tr>`;
+  }
+  html += '</tbody>';
+  document.getElementById('housesTable').innerHTML = html;
+}
+
+function renderAspects(chart){
+  const aspects = chart.aspects || [];
+  if(!aspects.length){
+    document.getElementById('aspectsTable').innerHTML =
+      '<thead><tr><th>Планета 1</th><th>Аспект</th><th>Планета 2</th><th>Орбис</th></tr></thead>' +
+      '<tbody><tr><td colspan="4" class="dash">Аспекты не рассчитаны</td></tr></tbody>';
+    return;
+  }
+  let html = '<thead><tr><th>Планета 1</th><th>Аспект</th><th>Планета 2</th><th>Орбис</th></tr></thead><tbody>';
+  for(const a of aspects){
+    const aspRu = translateAspect(a.aspect);
+    const cls = aspectClass(a.aspect);
+    const orb = (a.orbit === null || a.orbit === undefined) ? '—' : Number(a.orbit).toFixed(1) + '°';
+    html += `<tr>
+      <td>${escapeHtml(translatePlanet(a.p1))}</td>
+      <td><span class="aspect-badge ${cls}">${escapeHtml(aspRu)}</span></td>
+      <td>${escapeHtml(translatePlanet(a.p2))}</td>
+      <td class="deg">${escapeHtml(orb)}</td>
+    </tr>`;
+  }
+  html += '</tbody>';
+  document.getElementById('aspectsTable').innerHTML = html;
+}
+
+function getSvgElement(){
+  const wrap = document.getElementById('wheel');
+  return wrap ? wrap.querySelector('svg') : null;
+}
+
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById('btnSvg').addEventListener('click', () => {
+  const svgEl = getSvgElement();
+  if(!svgEl){ alert('Карта ещё не готова'); return; }
+  const text = new XMLSerializer().serializeToString(svgEl);
+  downloadBlob(new Blob([text], {type:'image/svg+xml;charset=utf-8'}), 'natal-chart.svg');
+});
+
+document.getElementById('btnPng').addEventListener('click', () => {
+  const svgEl = getSvgElement();
+  if(!svgEl){ alert('Карта ещё не готова'); return; }
+  const text = new XMLSerializer().serializeToString(svgEl);
+  const blob = new Blob([text], {type:'image/svg+xml;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = () => {
+    const scale = 2;
+    const w = (img.width || 1000) * scale;
+    const h = (img.height || 1000) * scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0,0,w,h);
+    ctx.drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    canvas.toBlob(pngBlob => {
+      if(pngBlob) downloadBlob(pngBlob, 'natal-chart.png');
+    }, 'image/png');
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    alert('Не удалось преобразовать SVG в PNG. Скачайте SVG и откройте в редакторе.');
+  };
+  img.src = url;
+});
+
+document.getElementById('btnPrint').addEventListener('click', () => window.print());
+
+document.getElementById('btnCopyInterp').addEventListener('click', async () => {
+  const text = document.getElementById('interpretation').textContent || '';
+  try{
+    await navigator.clipboard.writeText(text);
+    const btn = document.getElementById('btnCopyInterp');
+    const old = btn.textContent;
+    btn.textContent = 'Скопировано!';
+    setTimeout(() => btn.textContent = old, 1500);
+  }catch(e){
+    alert('Не удалось скопировать');
+  }
+});
+
+document.getElementById('btnShare').addEventListener('click', async () => {
+  const params = new URLSearchParams({
+    name: document.getElementById('name').value || 'Гость',
+    city: document.getElementById('city').value || '',
+    date: document.getElementById('date').value || '',
+    time: document.getElementById('time').value || '',
+    interpret: document.getElementById('interpret').checked ? '1' : '0'
+  });
+  const url = location.origin + location.pathname + '?' + params.toString();
+  try{
+    await navigator.clipboard.writeText(url);
+    const btn = document.getElementById('btnShare');
+    const old = btn.textContent;
+    btn.textContent = 'Ссылка скопирована';
+    setTimeout(() => btn.textContent = old, 1500);
+  }catch(e){
+    prompt('Скопируйте ссылку:', url);
+  }
+});
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const payload = {
     name: document.getElementById('name').value || 'Гость',
-    city: document.getElementById('city').value,
+    city: document.getElementById('city').value.trim(),
     date: document.getElementById('date').value,
-    time: document.getElementById('time').value
+    time: document.getElementById('time').value,
+    interpret: document.getElementById('interpret').checked
   };
 
-  result.style.display = 'none';
-  const btn = form.querySelector('button');
-  btn.textContent = 'Считаю...';
-  btn.disabled = true;
+  if(!payload.city || !payload.date || !payload.time){
+    alert('Заполните город, дату и время рождения');
+    return;
+  }
 
-  try {
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Считаю...';
+  startLoader();
+
+  try{
     const res = await fetch('/api/natal', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || 'Ошибка расчёта');
+    let data;
+    try{
+      data = await res.json();
+    }catch(parseErr){
+      throw new Error('Сервер вернул некорректный ответ (' + res.status + ')');
+    }
+    if(!res.ok){
+      throw new Error(data.detail || ('Ошибка сервера: ' + res.status));
+    }
 
+    stopLoader();
     document.getElementById('wheel').innerHTML = data.svg;
     renderPlanets(data.chart);
     renderHouses(data.chart);
-    document.getElementById('interpretation').textContent = data.interpretation;
-    result.style.display = 'block';
-  } catch (err) {
-    alert('Ошибка: ' + err.message);
-  } finally {
-    btn.textContent = 'Рассчитать натальную карту';
-    btn.disabled = false;
+    renderAspects(data.chart);
+    document.getElementById('interpretation').textContent = data.interpretation || '';
+
+    const loc = data.location || {};
+    document.getElementById('resultTitle').textContent = `Натальная карта · ${payload.name}`;
+    document.getElementById('resultSub').textContent =
+      `${payload.city} · ${payload.date} ${payload.time}` +
+      (loc.tz ? ` · ${loc.tz}` : '') +
+      (loc.lat !== undefined ? ` · ${loc.lat}, ${loc.lng}` : '');
+
+    result.classList.remove('hidden');
+    result.scrollIntoView({behavior:'smooth', block:'start'});
+  }catch(err){
+    showError(err.message || String(err));
+  }finally{
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Рассчитать натальную карту';
   }
 });
 
-function renderPlanets(chart) {
-  const planets = (chart.planets || []).filter(p => p.name !== 'Earth');
-  let html = '<table><thead><tr><th>Планета</th><th>Знак</th><th>Дом</th><th>Ретро</th></tr></thead><tbody>';
-  for (const p of planets) {
-    html += `<tr>
-      <td>${translatePlanet(p.name)}</td>
-      <td>${translateSign(p.sign)}</td>
-      <td>${translateHouse(p.house)}</td>
-      <td>${p.retrograde ? 'R' : '—'}</td>
-    </tr>`;
-  }
-  html += '</tbody></table>';
-  document.getElementById('planetsTable').innerHTML = html;
-}
-
-function renderHouses(chart) {
-  const houses = chart.houses || [];
-  let html = '<table><thead><tr><th>Дом</th><th>Знак</th><th>Градус</th></tr></thead><tbody>';
-  for (const h of houses) {
-    html += `<tr>
-      <td>${translateHouse(h.name, h.number)}</td>
-      <td>${translateSign(h.sign)}</td>
-      <td>${formatDegree(h.position)}</td>
-    </tr>`;
-  }
-  html += '</tbody></table>';
-  document.getElementById('housesTable').innerHTML = html;
-}
+// Автозаполнение из URL и авторасчёт (для шаринга)
+(function initFromUrl(){
+  const params = new URLSearchParams(location.search);
+  if(!params.has('date') && !params.has('city')) return;
+  if(params.has('name')) document.getElementById('name').value = params.get('name');
+  if(params.has('city')) document.getElementById('city').value = params.get('city');
+  if(params.has('date')) document.getElementById('date').value = params.get('date');
+  if(params.has('time')) document.getElementById('time').value = params.get('time');
+  if(params.has('interpret')) document.getElementById('interpret').checked = params.get('interpret') !== '0';
+  setTimeout(() => form.dispatchEvent(new Event('submit', {cancelable:true})), 150);
+})();
 </script>
 </body>
 </html>
