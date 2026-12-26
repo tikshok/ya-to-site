@@ -25,35 +25,47 @@
   .rainbow{height:10px;background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow),var(--green),var(--sky),var(--purple));}
   header{text-align:center;padding:40px 16px 20px;}
   h1{font-size:clamp(1.8rem,5vw,3rem);background:linear-gradient(90deg,var(--yellow),var(--orange),var(--red));-webkit-background-clip:text;background-clip:text;color:transparent;}
-  .container{max-width:1100px;margin:0 auto;padding:0 16px 60px;}
+  .container{max-width:1180px;margin:0 auto;padding:0 16px 60px;}
   .card{
     background:rgba(26,18,48,.6);backdrop-filter:blur(8px);
     border:2px solid rgba(247,212,58,.2);border-radius:24px;
     padding:24px;margin-bottom:24px;
   }
+  h2{font-size:1.5rem;color:var(--yellow);margin-bottom:16px;}
   form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;}
   input,button{
     width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.2);
     background:rgba(255,255,255,.08);color:var(--white);font-size:1rem;
   }
+  input[type="date"], input[type="time"] { color-scheme: dark; }
   button{
     grid-column:1/-1;background:linear-gradient(90deg,var(--orange),var(--red));
-    border:none;font-weight:700;cursor:pointer;
+    border:none;font-weight:700;cursor:pointer;font-size:1.05rem;
   }
+  button:disabled{opacity:.6;cursor:wait;}
+
+  /* Карта — широкая и с белым фоном, как сам SVG */
   .wheel-wrap{
     display:flex;justify-content:center;align-items:center;
     background:rgba(255,255,255,.04);border-radius:20px;padding:16px;
+    overflow-x:auto;
   }
-  .wheel-wrap svg{max-width:520px;width:100%;height:auto;}
-  .aspect-grid{display:grid;gap:4px;margin-top:16px;overflow-x:auto;}
-  .aspect-cell{
-    width:28px;height:28px;display:flex;align-items:center;justify-content:center;
-    border-radius:6px;background:rgba(255,255,255,.08);font-size:.8rem;
+  .wheel-wrap svg{
+    width:100% !important;
+    max-width:960px !important;
+    height:auto !important;
+    display:block;
+    margin:0 auto;
+    background:#fff;
+    border-radius:16px;
+    padding:8px;
   }
-  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.9rem;}
-  th,td{padding:8px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left;}
-  th{color:var(--yellow);}
-  .interp{white-space:pre-wrap;line-height:1.7;}
+
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.96rem;}
+  th,td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left;}
+  th{color:var(--yellow);font-weight:700;}
+  tr:hover td{background:rgba(255,255,255,.04);}
+  .interp{white-space:pre-wrap;line-height:1.75;}
 </style>
 </head>
 <body>
@@ -98,6 +110,81 @@
 </div>
 
 <script>
+const PLANETS_RU = {
+  Sun: 'Солнце ☉',
+  Moon: 'Луна ☽',
+  Mercury: 'Меркурий ☿',
+  Venus: 'Венера ♀',
+  Mars: 'Марс ♂',
+  Jupiter: 'Юпитер ♃',
+  Saturn: 'Сатурн ♄',
+  Uranus: 'Уран ♅',
+  Neptune: 'Нептун ♆',
+  Pluto: 'Плутон ♇',
+  Chiron: 'Хирон ⚷',
+  Mean_Node: 'Лунный узел ☊',
+  True_Node: 'Лунный узел ☊',
+  Lilith: 'Лилит ⚸',
+  Earth: 'Земля'
+};
+
+const SIGNS_RU = {
+  Ari: 'Овен ♈', Aries: 'Овен ♈',
+  Tau: 'Телец ♉', Taurus: 'Телец ♉',
+  Gem: 'Близнецы ♊', Gemini: 'Близнецы ♊',
+  Can: 'Рак ♋', Cancer: 'Рак ♋',
+  Leo: 'Лев ♌',
+  Vir: 'Дева ♍', Virgo: 'Дева ♍',
+  Lib: 'Весы ♎', Libra: 'Весы ♎',
+  Sco: 'Скорпион ♏', Scorpio: 'Скорпион ♏',
+  Sag: 'Стрелец ♐', Sagittarius: 'Стрелец ♐',
+  Cap: 'Козерог ♑', Capricorn: 'Козерог ♑',
+  Aqu: 'Водолей ♒', Aquarius: 'Водолей ♒',
+  Pis: 'Рыбы ♓', Pisces: 'Рыбы ♓'
+};
+
+const HOUSES_RU = {
+  First_House: '1 дом',
+  Second_House: '2 дом',
+  Third_House: '3 дом',
+  Fourth_House: '4 дом',
+  Fifth_House: '5 дом',
+  Sixth_House: '6 дом',
+  Seventh_House: '7 дом',
+  Eighth_House: '8 дом',
+  Ninth_House: '9 дом',
+  Tenth_House: '10 дом',
+  Eleventh_House: '11 дом',
+  Twelfth_House: '12 дом'
+};
+
+function translatePlanet(name) {
+  if (!name) return '';
+  const clean = String(name).replace(/\s+/g, '_');
+  return PLANETS_RU[clean] || name;
+}
+
+function translateSign(sign) {
+  if (!sign) return '';
+  return SIGNS_RU[sign] || sign;
+}
+
+function translateHouse(house, number) {
+  if (number) return number + ' дом';
+  if (!house) return '';
+  return HOUSES_RU[house] || String(house).replace('_', ' ');
+}
+
+function formatDegree(pos) {
+  if (pos === undefined || pos === null || isNaN(Number(pos))) return '';
+  let p = Number(pos);
+  p = ((p % 360) + 360) % 360;
+  let deg = Math.floor(p);
+  let min = Math.round((p - deg) * 60);
+  if (min === 60) { deg += 1; min = 0; }
+  return `${deg}° ${String(min).padStart(2, '0')}'`;
+}
+
 const form = document.getElementById('birthForm');
 const result = document.getElementById('result');
 
@@ -138,31 +225,31 @@ form.addEventListener('submit', async (e) => {
 });
 
 function renderPlanets(chart) {
-  const planets = (chart.planets || []).filter(p => !['Earth'].includes(p.name));
-  let html = '<table><tr><th>Планета</th><th>Знак</th><th>Дом</th><th>Ретро</th></tr>';
+  const planets = (chart.planets || []).filter(p => p.name !== 'Earth');
+  let html = '<table><thead><tr><th>Планета</th><th>Знак</th><th>Дом</th><th>Ретро</th></tr></thead><tbody>';
   for (const p of planets) {
     html += `<tr>
-      <td>${p.name}</td>
-      <td>${p.sign || ''}</td>
-      <td>${p.house || ''}</td>
-      <td>${p.retrograde ? 'R' : ''}</td>
+      <td>${translatePlanet(p.name)}</td>
+      <td>${translateSign(p.sign)}</td>
+      <td>${translateHouse(p.house)}</td>
+      <td>${p.retrograde ? 'R' : '—'}</td>
     </tr>`;
   }
-  html += '</table>';
+  html += '</tbody></table>';
   document.getElementById('planetsTable').innerHTML = html;
 }
 
 function renderHouses(chart) {
   const houses = chart.houses || [];
-  let html = '<table><tr><th>Дом</th><th>Знак</th><th>Градус</th></tr>';
+  let html = '<table><thead><tr><th>Дом</th><th>Знак</th><th>Градус</th></tr></thead><tbody>';
   for (const h of houses) {
     html += `<tr>
-      <td>${h.name || h.number || ''}</td>
-      <td>${h.sign || ''}</td>
-      <td>${h.position || ''}</td>
+      <td>${translateHouse(h.name, h.number)}</td>
+      <td>${translateSign(h.sign)}</td>
+      <td>${formatDegree(h.position)}</td>
     </tr>`;
   }
-  html += '</table>';
+  html += '</tbody></table>';
   document.getElementById('housesTable').innerHTML = html;
 }
 </script>
