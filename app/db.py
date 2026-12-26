@@ -164,7 +164,34 @@ def _normalize_url(url: str) -> str:
     return url
 
 
-DATABASE_URL = _normalize_url(config.DATABASE_URL)
+def _prefer_ipv4(url: str) -> str:
+    """Если в URL имя хоста — заменяем на его IPv4-адрес.
+    Нужно для площадок без IPv6 (иначе pymysql: [Errno 99] Cannot assign requested address)."""
+    import socket
+    from urllib.parse import urlsplit, urlunsplit
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+        if not host or host in ("localhost", "127.0.0.1"):
+            return url
+        # если уже IP — не трогаем
+        try:
+            socket.inet_aton(host)
+            return url
+        except OSError:
+            pass
+        infos = socket.getaddrinfo(host, parts.port or 3306, socket.AF_INET, socket.SOCK_STREAM)
+        ip = infos[0][4][0]
+        netloc = ip + (f":{parts.port}" if parts.port else "")
+        if parts.username:
+            cred = parts.username + (f":{parts.password}" if parts.password else "")
+            netloc = f"{cred}@{netloc}"
+        return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
+    except Exception:  # noqa: BLE001
+        return url
+
+
+DATABASE_URL = _prefer_ipv4(_normalize_url(config.DATABASE_URL))
 _is_pg = DATABASE_URL.startswith("postgres")
 _is_mysql = DATABASE_URL.startswith("mysql")
 
