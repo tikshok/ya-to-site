@@ -1,24 +1,20 @@
 import os
 import tempfile
+import traceback
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from geopy.geocoders import Nominatim
-from timezonefinder import TimezoneFinder
-from openai import OpenAI
-
-from kerykeion import AstrologicalSubjectFactory
-from kerykeion.chart_data_factory import ChartDataFactory
-from kerykeion.charts.chart_drawer import ChartDrawer
 
 app = FastAPI(title="ya-to.site")
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+if STATIC_DIR.is_dir():
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 class BirthRequest(BaseModel):
@@ -28,12 +24,26 @@ class BirthRequest(BaseModel):
     time: str
 
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
 @app.get("/")
 def index():
-    return FileResponse(STATIC_DIR / "index.html")
+    index_file = STATIC_DIR / "index.html"
+    if index_file.is_file():
+        return FileResponse(index_file)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"Файл не найден: {index_file}"},
+    )
 
 
 def resolve_location(city: str):
+    from geopy.geocoders import Nominatim
+    from timezonefinder import TimezoneFinder
+
     geolocator = Nominatim(user_agent="ya-to-site")
     location = geolocator.geocode(city, language="ru")
     if not location:
@@ -48,7 +58,17 @@ def resolve_location(city: str):
     return lat, lng, tz_str
 
 
-def build_chart_svg(chart_data) -> str:
+def import_kerykeion():
+    try:
+        from kerykeion import AstrologicalSubjectFactory
+        from kerykeion.chart_data_factory import ChartDataFactory
+        from kerykeion.charts.chart_drawer import ChartDrawer
+        return AstrologicalSubjectFactory, ChartDataFactory, ChartDrawer
+    except Exception as e:
+        raise RuntimeError(f"Ошибка импорта Kerykeion: {e}\n{traceback.format_exc()}")
+
+
+def build_chart_svg(ChartDrawer, chart_data) -> str:
     drawer = ChartDrawer(chart_data=chart_data)
     with tempfile.TemporaryDirectory() as tmpdir:
         drawer.save_svg(output_path=tmpdir, filename="natal")
@@ -111,12 +131,14 @@ def normalize_chart(subject, chart_data) -> dict:
 def interpret_with_llm(chart_json: dict) -> str:
     api_key = os.getenv("AI_API_KEY")
     base_url = os.getenv("AI_BASE_URL")
-    model = os.getenv("AI_MODEL", "deepseek-v4.1-flash")
+    model = os.getenv("AI_MODEL", "timeweb/deepseek-v4.1-flash")
 
     if not api_key or not base_url:
         return "Интерпретация недоступна: не настроены AI_API_KEY / AI_BASE_URL."
 
+    from openai import OpenAI
     client = OpenAI(api_key=api_key, base_url=base_url)
+
     system_prompt = (
         "Ты профессиональный астролог и психолог. Пиши на русском языке, "
         "структурированно, без воды и мистического пафоса. "
@@ -144,9 +166,10 @@ def natal(data: BirthRequest):
     except Exception:
         raise HTTPException(status_code=400, detail="Неверный формат даты или времени")
 
-    lat, lng, tz_str = resolve_location(data.city)
-
     try:
+        lat, lng, tz_str = resolve_location(data.city)
+        AstrologicalSubjectFactory, ChartDataFactory, ChartDrawer = import_kerykeion()
+
         subject = AstrologicalSubjectFactory.from_birth_data(
             name=data.name,
             year=year, month=month, day=day,
@@ -155,20 +178,24 @@ def natal(data: BirthRequest):
             online=False,
         )
         chart_data = ChartDataFactory.create_natal_chart_data(subject)
+        chart = normalize_chart(subject, chart_data)
+        svg = build_chart_svg(ChartDrawer, chart_data)
+
+        try:
+            interpretation = interpret_with_llm(chart)
+        except Exception as e:
+            interpretation = f"Карта рассчитана, но LLM вернула ошибку: {e}\n{traceback.format_exc()}"
+
+        return {
+            "svg": svg,
+            "chart": chart,
+            "interpretation": interpretation,
+            "location": {"lat": lat, "lng": lng, "tz": tz_str},
+        }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Ошибка расчёта карты: {e}")
-
-    chart = normalize_chart(subject, chart_data)
-    svg = build_chart_svg(chart_data)
-
-    try:
-        interpretation = interpret_with_llm(chart)
-    except Exception as e:
-        interpretation = f"Карта рассчитана, но LLM вернула ошибку: {e}"
-
-    return {
-        "svg": svg,
-        "chart": chart,
-        "interpretation": interpretation,
-        "location": {"lat": lat, "lng": lng, "tz": tz_str},
-    }
+        raise HTTPException(
+            status_code=500,
+            detail=f"{e}\n{traceback.format_exc()}",
+        )
