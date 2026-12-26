@@ -24,8 +24,8 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 class BirthRequest(BaseModel):
     name: str = "Гость"
     city: str
-    date: str        # формат YYYY-MM-DD
-    time: str        # формат HH:MM
+    date: str
+    time: str
 
 
 @app.get("/")
@@ -48,16 +48,64 @@ def resolve_location(city: str):
     return lat, lng, tz_str
 
 
-def build_chart_svg(subject) -> str:
-    chart_data = ChartDataFactory.create_natal_chart_data(subject)
+def build_chart_svg(chart_data) -> str:
     drawer = ChartDrawer(chart_data=chart_data)
-
     with tempfile.TemporaryDirectory() as tmpdir:
         drawer.save_svg(output_path=tmpdir, filename="natal")
-        svg_path = Path(tmpdir) / "natal.svg"
-        if not svg_path.exists():
+        svgs = list(Path(tmpdir).glob("*.svg"))
+        if not svgs:
             raise RuntimeError("Kerykeion не создал SVG")
-        return svg_path.read_text(encoding="utf-8")
+        return svgs[0].read_text(encoding="utf-8")
+
+
+def normalize_chart(subject, chart_data) -> dict:
+    data = subject.model_dump()
+
+    planet_keys = (
+        "sun", "moon", "mercury", "venus", "mars", "jupiter",
+        "saturn", "uranus", "neptune", "pluto", "chiron",
+        "mean_node", "true_node", "lilith",
+    )
+    planets = []
+    for key in planet_keys:
+        p = data.get(key)
+        if isinstance(p, dict):
+            planets.append({
+                "name": p.get("name", key),
+                "sign": p.get("sign", ""),
+                "position": round(float(p.get("position", 0)), 2),
+                "house": p.get("house", ""),
+                "retrograde": p.get("retrograde", False),
+                "emoji": p.get("emoji", ""),
+            })
+
+    house_keys = (
+        "first_house", "second_house", "third_house", "fourth_house",
+        "fifth_house", "sixth_house", "seventh_house", "eighth_house",
+        "ninth_house", "tenth_house", "eleventh_house", "twelfth_house",
+    )
+    houses = []
+    for i, key in enumerate(house_keys, start=1):
+        h = data.get(key)
+        if isinstance(h, dict):
+            houses.append({
+                "number": i,
+                "name": h.get("name", key),
+                "sign": h.get("sign", ""),
+                "position": round(float(h.get("position", 0)), 2),
+            })
+
+    aspects = []
+    for a in getattr(chart_data, "aspects", []) or []:
+        a_dict = a.model_dump() if hasattr(a, "model_dump") else dict(a)
+        aspects.append({
+            "p1": a_dict.get("p1_name") or a_dict.get("p1"),
+            "p2": a_dict.get("p2_name") or a_dict.get("p2"),
+            "aspect": a_dict.get("aspect") or a_dict.get("name"),
+            "orbit": round(float(a_dict.get("orbit", 0)), 2),
+        })
+
+    return {"planets": planets, "houses": houses, "aspects": aspects}
 
 
 def interpret_with_llm(chart_json: dict) -> str:
@@ -69,20 +117,13 @@ def interpret_with_llm(chart_json: dict) -> str:
         return "Интерпретация недоступна: не настроены AI_API_KEY / AI_BASE_URL."
 
     client = OpenAI(api_key=api_key, base_url=base_url)
-
     system_prompt = (
         "Ты профессиональный астролог и психолог. Пиши на русском языке, "
-        "структурированно, без воды и без мистического пафоса. "
+        "структурированно, без воды и мистического пафоса. "
         "ВАЖНО: не вычисляй положение планет и дома самостоятельно. "
-        "Используй ТОЛЬКО переданные ниже рассчитанные данные. "
-        "Разбери: сильные стороны, предназначение, эмоциональные циклы, "
-        "ключевые аспекты и практические рекомендации."
+        "Используй ТОЛЬКО переданные ниже рассчитанные данные."
     )
-
-    user_prompt = (
-        "Рассчитанные данные натальной карты (JSON):\n"
-        f"{chart_json}"
-    )
+    user_prompt = f"Рассчитанные данные натальной карты (JSON):\n{chart_json}"
 
     response = client.chat.completions.create(
         model=model,
@@ -108,30 +149,26 @@ def natal(data: BirthRequest):
     try:
         subject = AstrologicalSubjectFactory.from_birth_data(
             name=data.name,
-            year=year,
-            month=month,
-            day=day,
-            hour=hour,
-            minute=minute,
-            lat=lat,
-            lng=lng,
-            tz_str=tz_str,
+            year=year, month=month, day=day,
+            hour=hour, minute=minute,
+            lat=lat, lng=lng, tz_str=tz_str,
             online=False,
         )
+        chart_data = ChartDataFactory.create_natal_chart_data(subject)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Ошибка расчёта карты: {e}")
 
-    chart_json = subject.model_dump()
-    svg = build_chart_svg(subject)
+    chart = normalize_chart(subject, chart_data)
+    svg = build_chart_svg(chart_data)
 
     try:
-        interpretation = interpret_with_llm(chart_json)
+        interpretation = interpret_with_llm(chart)
     except Exception as e:
         interpretation = f"Карта рассчитана, но LLM вернула ошибку: {e}"
 
     return {
         "svg": svg,
-        "chart": chart_json,
+        "chart": chart,
         "interpretation": interpretation,
         "location": {"lat": lat, "lng": lng, "tz": tz_str},
     }
