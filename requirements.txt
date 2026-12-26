@@ -1,7 +1,10 @@
 fastapi
 uvicorn[standard]
-kerykeion
+sqlalchemy
+aiogram>=3.13
 openai
 pydantic
+kerykeion>=6.0
 timezonefinder
 geopy
+psycopg2-binary
