@@ -191,9 +191,7 @@ def _prefer_ipv4(url: str) -> str:
         return url
 
 
-DATABASE_URL = _prefer_ipv4(
-    _normalize_url("mysql://cp938043_yato:NFD2eCW7@72.56.72.223:3306/cp938043_yato")
-)
+DATABASE_URL = _prefer_ipv4(_normalize_url(config.DATABASE_URL))
 _is_pg = DATABASE_URL.startswith("postgres")
 _is_mysql = DATABASE_URL.startswith("mysql")
 
