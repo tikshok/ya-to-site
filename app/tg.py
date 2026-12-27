@@ -600,14 +600,14 @@ async def _notify_admins(text: str):
 
 # --------------------------------------------------------------------------- синглтон бота
 
-_bot: Bot | None = None
+_bot_instance: Bot | None = None
 
 
 def _bot() -> Bot:
-    global _bot
-    if _bot is None:
-        _bot = Bot(config.TG_BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
-    return _bot
+    global _bot_instance
+    if _bot_instance is None:
+        _bot_instance = Bot(config.TG_BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    return _bot_instance
 
 
 dispatcher = build_dispatcher()
